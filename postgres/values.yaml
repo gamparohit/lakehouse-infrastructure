@@ -1,0 +1,45 @@
+# PostgreSQL configuration using Bitnami chart
+# This creates a single PostgreSQL instance with multiple schemas
+
+postgresql:
+  auth:
+    username: postgres
+    password: postgres  # Change in production!
+    database: postgres
+  
+  primary:
+    persistence:
+      enabled: true
+      size: 10Gi
+      storageClass: standard
+    
+    resources:
+      requests:
+        memory: "1Gi"
+        cpu: "500m"
+      limits:
+        memory: "2Gi"
+        cpu: "1000m"
+    
+    # Initialize schemas for different services
+    initdb:
+      scripts:
+        01-init-schemas.sql: |
+          -- Create separate schemas for each service
+          CREATE SCHEMA IF NOT EXISTS airflow;
+          CREATE SCHEMA IF NOT EXISTS airbyte;
+          CREATE SCHEMA IF NOT EXISTS duckdb_catalog;
+          
+          -- Grant privileges
+          GRANT ALL PRIVILEGES ON SCHEMA airflow TO postgres;
+          GRANT ALL PRIVILEGES ON SCHEMA airbyte TO postgres;
+          GRANT ALL PRIVILEGES ON SCHEMA duckdb_catalog TO postgres;
+          
+          -- Set search path
+          ALTER DATABASE postgres SET search_path TO public, airflow, airbyte, duckdb_catalog;
+  
+  # Enable connection pooling for better performance
+  metrics:
+    enabled: true
+    serviceMonitor:
+      enabled: false

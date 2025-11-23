@@ -1,0 +1,127 @@
+# Apache Airflow configuration for lakehouse orchestration
+# Uses KubernetesExecutor for auto-scaling
+
+airflow:
+  # Executor configuration - KubernetesExecutor for scaling
+  executor: "KubernetesExecutor"
+  
+  # Airflow images - using custom image with dbt, DuckDB, Soda
+  images:
+    airflow:
+      repository: apache/airflow
+      tag: 2.8.0-python3.11
+      pullPolicy: IfNotPresent
+  
+  # Use custom image built with dbt, DuckDB, Soda
+  # Uncomment after building the custom image
+  # images:
+  #   airflow:
+  #     repository: your-registry/lakehouse-airflow
+  #     tag: latest
+  
+  # PostgreSQL connection - using shared Postgres with airflow schema
+  data:
+    metadataConnection:
+      user: postgres
+      pass: postgres  # Use secret in production!
+      protocol: postgresql
+      host: lakehouse-postgres-postgresql
+      port: 5432
+      db: postgres
+      sslmode: disable
+  
+  # Environment variables for MinIO and other services
+  env:
+    - name: AIRFLOW__CORE__LOAD_EXAMPLES
+      value: "False"
+    - name: AIRFLOW__WEBSERVER__EXPOSE_CONFIG
+      value: "True"
+    - name: AWS_ACCESS_KEY_ID
+      value: "lakehouse"
+    - name: AWS_SECRET_ACCESS_KEY
+      value: "lakehouse123"  # Use secret in production!
+    - name: AWS_ENDPOINT_URL
+      value: "http://lakehouse-minio:9000"
+    - name: DUCKDB_S3_ENDPOINT
+      value: "lakehouse-minio:9000"
+    - name: DUCKDB_S3_USE_SSL
+      value: "false"
+    - name: AIRFLOW__DATABASE__SQL_ALCHEMY_SCHEMA
+      value: "airflow"
+  
+  # DAG configuration - sync from git repository
+  dags:
+    gitSync:
+      enabled: true
+      repo: https://github.com/your-org/lakehouse-data.git
+      branch: main
+      subPath: "airflow/dags"
+      wait: 60  # Sync every 60 seconds
+      # For private repos, configure credentials:
+      # credentialsSecret: git-credentials
+  
+  # Web server configuration
+  webserver:
+    replicas: 1
+    resources:
+      requests:
+        memory: "512Mi"
+        cpu: "250m"
+      limits:
+        memory: "1Gi"
+        cpu: "500m"
+  
+  # Scheduler configuration
+  scheduler:
+    replicas: 1
+    resources:
+      requests:
+        memory: "512Mi"
+        cpu: "250m"
+      limits:
+        memory: "1Gi"
+        cpu: "500m"
+  
+  # Worker configuration (for KubernetesExecutor)
+  workers:
+    # KubernetesExecutor spawns pods per task
+    # Configure pod template for workers
+    replicas: 0  # Not used with KubernetesExecutor
+    resources:
+      requests:
+        memory: "1Gi"
+        cpu: "500m"
+      limits:
+        memory: "2Gi"
+        cpu: "1000m"
+  
+  # Kubernetes pod template for workers
+  config:
+    kubernetes:
+      namespace: lakehouse
+      worker_container_repository: apache/airflow
+      worker_container_tag: 2.8.0-python3.11
+      delete_worker_pods: "True"
+      delete_worker_pods_on_failure: "False"
+  
+  # Logs configuration
+  logs:
+    persistence:
+      enabled: true
+      size: 10Gi
+  
+  # Service account
+  serviceAccount:
+    create: true
+  
+  # PostgreSQL - disabled since we use external shared Postgres
+  postgresql:
+    enabled: false
+  
+  # Redis - disabled for KubernetesExecutor
+  redis:
+    enabled: false
+  
+  # Metrics
+  metrics:
+    enabled: false

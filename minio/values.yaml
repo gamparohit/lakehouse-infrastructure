@@ -1,0 +1,74 @@
+# MinIO configuration for medallion architecture data lake
+# Creates three buckets: bronze, silver, gold
+
+minio:
+  mode: standalone  # Use 'distributed' for production with multiple nodes
+  
+  # Authentication
+  rootUser: minioadmin
+  rootPassword: minioadmin123  # Change in production!
+  
+  # Persistence
+  persistence:
+    enabled: true
+    size: 50Gi
+    storageClass: standard
+  
+  # Resources
+  resources:
+    requests:
+      memory: 512Mi
+      cpu: 250m
+    limits:
+      memory: 1Gi
+      cpu: 500m
+  
+  # Service configuration
+  service:
+    type: ClusterIP
+    port: 9000
+  
+  consoleService:
+    type: ClusterIP
+    port: 9001
+  
+  # Create buckets for medallion architecture
+  buckets:
+    - name: bronze
+      policy: none
+      purge: false
+    - name: silver
+      policy: none
+      purge: false
+    - name: gold
+      policy: none
+      purge: false
+  
+  # Policies for bucket access
+  policies:
+    - name: lakehouse-readwrite
+      statements:
+        - resources:
+            - 'arn:aws:s3:::bronze'
+            - 'arn:aws:s3:::bronze/*'
+            - 'arn:aws:s3:::silver'
+            - 'arn:aws:s3:::silver/*'
+            - 'arn:aws:s3:::gold'
+            - 'arn:aws:s3:::gold/*'
+          actions:
+            - 's3:*'
+  
+  # Users for programmatic access
+  users:
+    - accessKey: lakehouse
+      secretKey: lakehouse123  # Change in production!
+      policy: lakehouse-readwrite
+  
+  # Metrics
+  metrics:
+    serviceMonitor:
+      enabled: false
+  
+  # Ingress (disabled by default)
+  ingress:
+    enabled: false

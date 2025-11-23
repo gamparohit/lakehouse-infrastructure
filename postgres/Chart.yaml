@@ -1,0 +1,11 @@
+apiVersion: v2
+name: lakehouse-postgres
+description: PostgreSQL database for lakehouse metadata
+type: application
+version: 1.0.0
+appVersion: "15.0"
+
+dependencies:
+  - name: postgresql
+    version: 13.2.24
+    repository: https://charts.bitnami.com/bitnami

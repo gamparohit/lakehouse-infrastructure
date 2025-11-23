@@ -1,0 +1,11 @@
+apiVersion: v2
+name: lakehouse-airbyte
+description: Airbyte for lakehouse CDC and data ingestion
+type: application
+version: 1.0.0
+appVersion: "0.50.0"
+
+dependencies:
+  - name: airbyte
+    version: 0.50.0
+    repository: https://airbytehq.github.io/helm-charts

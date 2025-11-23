@@ -1,0 +1,97 @@
+# Shared configuration values for lakehouse infrastructure
+# Override these values per environment (dev/staging/prod)
+
+# Kubernetes namespace for all deployments
+namespace: lakehouse
+
+# PostgreSQL shared database configuration
+postgresql:
+  host: postgres-postgresql
+  port: 5432
+  database: postgres
+  username: postgres
+  # password: <set via secret or override>
+  
+  schemas:
+    airflow: airflow
+    airbyte: airbyte
+    duckdb: duckdb_catalog
+
+# MinIO configuration
+minio:
+  endpoint: minio:9000
+  endpointExternal: http://minio.lakehouse.svc.cluster.local:9000
+  accessKey: minioadmin
+  # secretKey: <set via secret or override>
+  
+  buckets:
+    bronze: bronze
+    silver: silver
+    gold: gold
+
+# Airflow configuration
+airflow:
+  gitSync:
+    # URL to lakehouse-data repository
+    repo: https://github.com/your-org/lakehouse-data.git
+    branch: main
+    # For private repos, configure SSH key or token
+  
+  executor: KubernetesExecutor
+  
+  # Custom image with dbt, DuckDB, Soda
+  image:
+    repository: your-registry/lakehouse-airflow
+    tag: latest
+
+# Airbyte configuration
+airbyte:
+  version: 0.50.0  # Update to latest stable version
+  webapp:
+    ingress:
+      enabled: false
+
+# Resource limits (adjust based on your cluster capacity)
+resources:
+  postgres:
+    requests:
+      memory: "1Gi"
+      cpu: "500m"
+    limits:
+      memory: "2Gi"
+      cpu: "1000m"
+  
+  minio:
+    requests:
+      memory: "512Mi"
+      cpu: "250m"
+    limits:
+      memory: "1Gi"
+      cpu: "500m"
+  
+  airflow:
+    webserver:
+      requests:
+        memory: "512Mi"
+        cpu: "250m"
+      limits:
+        memory: "1Gi"
+        cpu: "500m"
+    
+    scheduler:
+      requests:
+        memory: "512Mi"
+        cpu: "250m"
+      limits:
+        memory: "1Gi"
+        cpu: "500m"
+
+# Storage configuration
+storage:
+  postgres:
+    size: 10Gi
+    storageClass: standard
+  
+  minio:
+    size: 50Gi
+    storageClass: standard
