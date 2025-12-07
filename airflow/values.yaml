@@ -4,32 +4,32 @@
 airflow:
   # Executor configuration - KubernetesExecutor for scaling
   executor: "KubernetesExecutor"
-  
+
   # Airflow images - using custom image with dbt, DuckDB, Soda
   images:
     airflow:
       repository: apache/airflow
       tag: 2.8.0-python3.11
       pullPolicy: IfNotPresent
-  
+
   # Use custom image built with dbt, DuckDB, Soda
   # Uncomment after building the custom image
   # images:
   #   airflow:
   #     repository: your-registry/lakehouse-airflow
   #     tag: latest
-  
+
   # PostgreSQL connection - using shared Postgres with airflow schema
   data:
     metadataConnection:
       user: postgres
-      pass: postgres  # Use secret in production!
+      pass: postgres # Use secret in production!
       protocol: postgresql
       host: lakehouse-postgres-postgresql
       port: 5432
       db: postgres
       sslmode: disable
-  
+
   # Environment variables for MinIO and other services
   env:
     - name: AIRFLOW__CORE__LOAD_EXAMPLES
@@ -39,7 +39,7 @@ airflow:
     - name: AWS_ACCESS_KEY_ID
       value: "lakehouse"
     - name: AWS_SECRET_ACCESS_KEY
-      value: "lakehouse123"  # Use secret in production!
+      value: "lakehouse123" # Use secret in production!
     - name: AWS_ENDPOINT_URL
       value: "http://lakehouse-minio:9000"
     - name: DUCKDB_S3_ENDPOINT
@@ -48,20 +48,29 @@ airflow:
       value: "false"
     - name: AIRFLOW__DATABASE__SQL_ALCHEMY_SCHEMA
       value: "airflow"
-  
+    # Remote logging configuration for MinIO
+    - name: AIRFLOW__LOGGING__REMOTE_LOGGING
+      value: "True"
+    - name: AIRFLOW__LOGGING__REMOTE_BASE_LOG_FOLDER
+      value: "s3://airflow-logs"
+    - name: AIRFLOW__LOGGING__REMOTE_LOG_CONN_ID
+      value: "aws_default"
+    - name: AIRFLOW__LOGGING__ENCRYPT_S3_LOGS
+      value: "False"
+
   # DAG configuration - sync from git repository
   dags:
     gitSync:
       enabled: true
-      repo: https://github.com/your-org/lakehouse-data.git
+      repo: https://github.com/gamparohit/lakehouse-data.git
       branch: main
       subPath: "airflow/dags"
-      wait: 60  # Sync every 60 seconds
-      # For private repos, configure credentials:
-      # credentialsSecret: git-credentials
-  
+      wait: 60 # Sync every 60 seconds
+
   # Web server configuration
   webserver:
+    waitForMigrations:
+      enabled: false
     replicas: 1
     resources:
       requests:
@@ -70,9 +79,11 @@ airflow:
       limits:
         memory: "1Gi"
         cpu: "500m"
-  
+
   # Scheduler configuration
   scheduler:
+    waitForMigrations:
+      enabled: false
     replicas: 1
     resources:
       requests:
@@ -81,12 +92,12 @@ airflow:
       limits:
         memory: "1Gi"
         cpu: "500m"
-  
+
   # Worker configuration (for KubernetesExecutor)
   workers:
     # KubernetesExecutor spawns pods per task
     # Configure pod template for workers
-    replicas: 0  # Not used with KubernetesExecutor
+    replicas: 0 # Not used with KubernetesExecutor
     resources:
       requests:
         memory: "1Gi"
@@ -94,7 +105,7 @@ airflow:
       limits:
         memory: "2Gi"
         cpu: "1000m"
-  
+
   # Kubernetes pod template for workers
   config:
     kubernetes:
@@ -103,25 +114,37 @@ airflow:
       worker_container_tag: 2.8.0-python3.11
       delete_worker_pods: "True"
       delete_worker_pods_on_failure: "False"
-  
+
   # Logs configuration
+  # Disabled persistence for development to avoid PVC binding issues
   logs:
     persistence:
-      enabled: true
-      size: 10Gi
-  
+      enabled: false
+
   # Service account
   serviceAccount:
     create: true
-  
+
   # PostgreSQL - disabled since we use external shared Postgres
   postgresql:
     enabled: false
-  
+
   # Redis - disabled for KubernetesExecutor
   redis:
     enabled: false
-  
+
+  # Create admin user and initialize database
+  createUserJob:
+    useHelmHooks: false
+    applyCustomEnv: true
+
+  # Run database migrations
+  # This creates a Kubernetes Job that initializes the Airflow database
+  migrateDatabaseJob:
+    enabled: true
+    useHelmHooks: false
+    applyCustomEnv: true
+
   # Metrics
   metrics:
     enabled: false

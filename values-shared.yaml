@@ -11,10 +11,9 @@ postgresql:
   database: postgres
   username: postgres
   # password: <set via secret or override>
-  
+
   schemas:
     airflow: airflow
-    airbyte: airbyte
     duckdb: duckdb_catalog
 
 # MinIO configuration
@@ -23,7 +22,7 @@ minio:
   endpointExternal: http://minio.lakehouse.svc.cluster.local:9000
   accessKey: minioadmin
   # secretKey: <set via secret or override>
-  
+
   buckets:
     bronze: bronze
     silver: silver
@@ -36,20 +35,13 @@ airflow:
     repo: https://github.com/your-org/lakehouse-data.git
     branch: main
     # For private repos, configure SSH key or token
-  
+
   executor: KubernetesExecutor
-  
+
   # Custom image with dbt, DuckDB, Soda
   image:
     repository: your-registry/lakehouse-airflow
     tag: latest
-
-# Airbyte configuration
-airbyte:
-  version: 0.50.0  # Update to latest stable version
-  webapp:
-    ingress:
-      enabled: false
 
 # Resource limits (adjust based on your cluster capacity)
 resources:
@@ -60,7 +52,7 @@ resources:
     limits:
       memory: "2Gi"
       cpu: "1000m"
-  
+
   minio:
     requests:
       memory: "512Mi"
@@ -68,7 +60,7 @@ resources:
     limits:
       memory: "1Gi"
       cpu: "500m"
-  
+
   airflow:
     webserver:
       requests:
@@ -77,7 +69,7 @@ resources:
       limits:
         memory: "1Gi"
         cpu: "500m"
-    
+
     scheduler:
       requests:
         memory: "512Mi"
@@ -90,8 +82,8 @@ resources:
 storage:
   postgres:
     size: 10Gi
-    storageClass: standard
-  
+    storageClass: local-path
+
   minio:
     size: 50Gi
-    storageClass: standard
+    storageClass: local-path

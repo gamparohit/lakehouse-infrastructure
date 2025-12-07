@@ -1,0 +1,191 @@
+# Apache Superset configuration for Lakehouse
+# Connects to shared PostgreSQL and Redis
+
+superset:
+  # Service account
+  serviceAccount:
+    create: true
+
+  # Superset configuration
+  configOverrides:
+    enable_feature_flags: |
+      FEATURE_FLAGS = {
+          "ENABLE_TEMPLATE_PROCESSING": True,
+          "DASHBOARD_NATIVE_FILTERS": True,
+          "DASHBOARD_CROSS_FILTERS": True,
+          "DASHBOARD_RBAC": True,
+      }
+
+    sqlalchemy_custom_password_store: |
+      # Allow DuckDB to access MinIO
+      import os
+      SQLALCHEMY_CUSTOM_PASSWORD_STORE = lambda x: os.environ.get(x)
+
+  # Secret key for session encryption
+  configMountPath: /app/pythonpath
+
+  # Bootstrap script to install DuckDB
+  bootstrapScript: |
+    #!/bin/bash
+    pip install --no-cache-dir \
+      duckdb==0.9.2 \
+      duckdb-engine==0.10.0 \
+      sqlalchemy-duckdb==0.2.1
+    echo "DuckDB and dependencies installed successfully"
+
+  # Initialize Superset
+  init:
+    enabled: true
+    createAdmin: true
+    adminUser:
+      username: admin
+      firstname: Admin
+      lastname: User
+      email: admin@lakehouse.local
+      password: admin # Change in production!
+
+    loadExamples: false
+
+    # Custom initialization script
+    initscript: |
+      #!/bin/bash
+      echo "Initializing Superset..."
+      superset db upgrade
+      superset fab create-admin \
+        --username "${ADMIN_USERNAME}" \
+        --firstname "${ADMIN_FIRSTNAME}" \
+        --lastname "${ADMIN_LASTNAME}" \
+        --email "${ADMIN_EMAIL}" \
+        --password "${ADMIN_PASSWORD}" || true
+      superset init
+      echo "Superset initialization complete"
+
+  # Environment variables
+  extraEnv:
+    # PostgreSQL connection (superset schema)
+    SUPERSET_DATABASE_DIALECT: postgresql
+    SUPERSET_DATABASE_USER: postgres
+    SUPERSET_DATABASE_PASSWORD: postgres # Use secret in production!
+    SUPERSET_DATABASE_HOST: lakehouse-postgres-postgresql
+    SUPERSET_DATABASE_PORT: "5432"
+    SUPERSET_DATABASE_DB: postgres
+    SUPERSET_DATABASE_SCHEMA: superset
+
+    # Redis connection
+    REDIS_HOST: lakehouse-redis-master
+    REDIS_PORT: "6379"
+    REDIS_PASSWORD: lakehouse-redis # Use secret in production!
+
+    # MinIO S3 credentials for DuckDB
+    MINIO_ENDPOINT: lakehouse-minio:9000
+    MINIO_ACCESS_KEY: lakehouse
+    MINIO_SECRET_KEY: lakehouse123 # Use secret in production!
+
+    # Admin user credentials
+    ADMIN_USERNAME: admin
+    ADMIN_FIRSTNAME: Admin
+    ADMIN_LASTNAME: User
+    ADMIN_EMAIL: admin@lakehouse.local
+    ADMIN_PASSWORD: admin
+
+  # PostgreSQL connection - use external database
+  postgresql:
+    enabled: false
+
+  # Redis connection - use external Redis
+  redis:
+    enabled: false
+
+  # External PostgreSQL configuration
+  externalDatabase:
+    type: postgresql
+    host: lakehouse-postgres-postgresql
+    port: 5432
+    database: postgres
+    user: postgres
+    password: postgres # Use existingSecret in production
+
+  # External Redis configuration
+  externalRedis:
+    host: lakehouse-redis-master
+    port: 6379
+    password: lakehouse-redis # Use existingSecret in production
+
+  # Superset node replicas
+  replicaCount: 2
+
+  # Service configuration
+  service:
+    type: ClusterIP
+    port: 8088
+    annotations: {}
+
+  # Ingress (disabled by default)
+  ingress:
+    enabled: false
+    # Uncomment to enable ingress
+    # enabled: true
+    # hosts:
+    #   - superset.lakehouse.local
+    # path: /
+    # pathType: Prefix
+
+  # Resources
+  resources:
+    requests:
+      memory: "1Gi"
+      cpu: "500m"
+    limits:
+      memory: "2Gi"
+      cpu: "1000m"
+
+  # Superset worker for async queries (Celery)
+  supersetWorker:
+    enabled: true
+    replicaCount: 2
+    resources:
+      requests:
+        memory: "512Mi"
+        cpu: "250m"
+      limits:
+        memory: "1Gi"
+        cpu: "500m"
+
+  # Celery beat (for scheduled tasks)
+  supersetCeleryBeat:
+    enabled: true
+    resources:
+      requests:
+        memory: "256Mi"
+        cpu: "100m"
+      limits:
+        memory: "512Mi"
+        cpu: "250m"
+
+  # Persistence for Superset home directory
+  persistence:
+    enabled: false
+
+  # Run as non-root
+  runAsUser: 0
+
+  # Image configuration
+  image:
+    repository: apache/superset
+    tag: 3.1.0
+    pullPolicy: IfNotPresent
+
+  # Configure Superset to use PostgreSQL with superset schema
+  configFromSecret: '{{ template "superset.fullname" . }}-config'
+
+  # Extra configs
+  extraConfigs:
+    import_datasources.yaml: |
+      databases: []
+
+  # Extra secret env vars
+  extraSecretEnv:
+    SUPERSET_SECRET_KEY: thisISaSECRET_1234 # Change in production!
+    SQLALCHEMY_DATABASE_URI: postgresql://postgres:postgres@lakehouse-postgres-postgresql:5432/postgres?options=-c%20search_path%3Dsuperset
+    REDIS_CELERY_DB: "0"
+    REDIS_RESULTS_DB: "1"

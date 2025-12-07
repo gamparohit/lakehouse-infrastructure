@@ -1,0 +1,55 @@
+# Redis configuration for shared cache
+# Used by Apache Superset and Apache Airflow
+
+redis:
+  # Authentication
+  auth:
+    enabled: true
+    password: "lakehouse-redis" # Change in production!
+
+  # Architecture - standalone (no sentinel for simplicity)
+  architecture: standalone
+
+  # Use official Redis AMD64 image (Debian-based) for cloud uniformity
+  # Pulls AMD64 variant explicitly (runs via Rosetta on ARM64 Macs)
+  # Uses standard image (not alpine) to ensure /bin/bash is available for Bitnami scripts
+  image:
+    registry: docker.io
+    repository: library/redis
+    # Using AMD64-specific digest instead of tag
+    digest: sha256:5a12cb25b33b791f017419b386bb0e4e02566970fc8f23adf7f61d9291194b9c
+    # tag: \"7.2\" # Tag reference for humans; digest used for deployment
+
+  # Master configuration
+  master:
+    persistence:
+      enabled: true
+      size: 5Gi
+      storageClass: local-path
+
+    resources:
+      requests:
+        memory: "256Mi"
+        cpu: "100m"
+      limits:
+        memory: "512Mi"
+        cpu: "250m"
+
+  # Disable replica for development/demo
+  replica:
+    replicaCount: 0
+
+  # Metrics
+  metrics:
+    enabled: false
+
+  # Service configuration
+  service:
+    type: ClusterIP
+    ports:
+      redis: 6379
+
+  # Common labels
+  commonLabels:
+    app: lakehouse-redis
+    component: cache

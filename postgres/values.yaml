@@ -4,15 +4,29 @@
 postgresql:
   auth:
     username: postgres
-    password: postgres  # Change in production!
+    password: postgres # Change in production!
     database: postgres
-  
+
+  # Use official PostgreSQL AMD64 image (Debian-based) for cloud uniformity
+  # Pulls AMD64 variant explicitly (runs via Rosetta on ARM64 Macs)
+  # Uses standard image (not alpine) to ensure /bin/bash is available for Bitnami scripts
+  image:
+    registry: docker.io
+    repository: library/postgres
+    # Using AMD64-specific digest instead of tag
+    digest: sha256:cf2a05fe40887b721e4b3dbac8fd32673c08292dcc8ba6b62b52b7f640433bd0
+    # tag: \"16\" # Tag reference for humans; digest used for deployment
+
+  # Disable metrics exporter to simplify deployment
+  metrics:
+    enabled: false
+
   primary:
     persistence:
       enabled: true
       size: 10Gi
-      storageClass: standard
-    
+      storageClass: local-path
+
     resources:
       requests:
         memory: "1Gi"
@@ -20,26 +34,20 @@ postgresql:
       limits:
         memory: "2Gi"
         cpu: "1000m"
-    
+
     # Initialize schemas for different services
     initdb:
       scripts:
-        01-init-schemas.sql: |
+        01-init-schemas.sql: |-
           -- Create separate schemas for each service
           CREATE SCHEMA IF NOT EXISTS airflow;
-          CREATE SCHEMA IF NOT EXISTS airbyte;
           CREATE SCHEMA IF NOT EXISTS duckdb_catalog;
-          
+          CREATE SCHEMA IF NOT EXISTS superset;
+
           -- Grant privileges
           GRANT ALL PRIVILEGES ON SCHEMA airflow TO postgres;
-          GRANT ALL PRIVILEGES ON SCHEMA airbyte TO postgres;
           GRANT ALL PRIVILEGES ON SCHEMA duckdb_catalog TO postgres;
-          
+          GRANT ALL PRIVILEGES ON SCHEMA superset TO postgres;
+
           -- Set search path
-          ALTER DATABASE postgres SET search_path TO public, airflow, airbyte, duckdb_catalog;
-  
-  # Enable connection pooling for better performance
-  metrics:
-    enabled: true
-    serviceMonitor:
-      enabled: false
+          ALTER DATABASE postgres SET search_path TO public, airflow, duckdb_catalog, superset;

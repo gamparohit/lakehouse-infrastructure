@@ -1,0 +1,17 @@
+# Airflow Local Deployment Configuration
+# Overrides values.yaml for local development with limited resources (16GB RAM)
+# Use with: helm upgrade --install -f values.yaml -f values-local.yaml
+
+airflow:
+  # Remove resource constraints for local development
+  webserver:
+    resources: {}
+      # No requests or limits set
+
+  scheduler:
+    resources: {}
+      # No requests or limits set
+
+  workers:
+    resources: {}
+      # No requests or limits set

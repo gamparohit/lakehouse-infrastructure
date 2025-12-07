@@ -24,9 +24,6 @@ sleep 5
 echo -e "${RED}Uninstalling Airflow...${NC}"
 helm uninstall lakehouse-airflow -n $NAMESPACE || true
 
-echo -e "${RED}Uninstalling Airbyte...${NC}"
-helm uninstall lakehouse-airbyte -n $NAMESPACE || true
-
 echo -e "${RED}Uninstalling MinIO...${NC}"
 helm uninstall lakehouse-minio -n $NAMESPACE || true
 

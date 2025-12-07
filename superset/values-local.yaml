@@ -1,0 +1,22 @@
+# Superset Local Deployment Configuration
+# Overrides values.yaml for local development with limited resources (16GB RAM)
+# Use with: helm upgrade --install -f values.yaml -f values-local.yaml
+
+superset:
+  # Reduce replicas for local development
+  replicaCount: 1
+
+  # Remove resource constraints
+  resources: {}
+    # No requests or limits set
+
+  # Disable workers for local development
+  supersetWorker:
+    enabled: false
+    replicaCount: 0
+    resources: {}
+
+  # Disable Celery beat for local development
+  supersetCeleryBeat:
+    enabled: false
+    resources: {}

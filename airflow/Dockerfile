@@ -26,7 +26,6 @@ RUN pip install --no-cache-dir \
     soda-core==3.3.0 \
     soda-core-duckdb==3.3.0 \
     # Airflow providers
-    apache-airflow-providers-airbyte==3.5.0 \
     apache-airflow-providers-amazon==8.14.0 \
     # Additional utilities
     boto3==1.34.14 \
